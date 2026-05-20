@@ -1,0 +1,13 @@
+{
+  "model": "deepseek/deepseek-v4-flash",
+  "base_url": "https://api.ofox.ai/v1",
+  "split": null,
+  "total": 300,
+  "null": 288,
+  "acc@0.99": 0.04,
+  "acc@0.95": 0.04,
+  "acc@0.9": 0.04,
+  "acc@0.8": 0.04,
+  "mean_r2": 1.0,
+  "median_r2": 1.0
+}

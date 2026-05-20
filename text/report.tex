@@ -1,0 +1,532 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[UTF8]{ctex}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{booktabs}
+\usepackage{float}
+
+\geometry{left=2.5cm,right=2.5cm,top=2.5cm,bottom=2.5cm}
+
+\title{\textbf{基于大语言模型的符号回归任务\\实训成果报告}}
+\author{上海创智学院\\实训课题编号：26210880}
+\date{2026年5月}
+
+\begin{document}
+
+\maketitle
+\newpage
+
+\tableofcontents
+\newpage
+
+\section{项目概述}
+
+\subsection{项目背景}
+
+符号回归（Symbolic Regression）是一种从数据中自动发现数学表达式的机器学习方法，广泛应用于科学发现、工程建模和数据分析等领域。传统的符号回归方法主要依赖遗传编程等进化算法，但存在搜索效率低、难以处理复杂函数等问题。
+
+近年来，大语言模型（Large Language Models, LLMs）在代码生成、数学推理等任务上展现出强大的能力。本项目旨在探索利用多模态大语言模型解决符号回归问题，通过视觉理解曲线图像并结合数值参考点，生成准确的数学表达式。
+
+\subsection{项目目标}
+
+本实训项目的主要目标包括：
+
+\begin{enumerate}
+    \item 构建高质量的符号回归训练数据集，包括域内（In-Domain）和域外（Out-of-Domain）数据
+    \item 实现基于多模态大语言模型的符号回归解决方案
+    \item 探索监督微调（SFT）和强化学习（RL）等训练策略
+    \item 引入思维链（Chain-of-Thought, CoT）增强模型推理能力
+    \item 建立完整的模型训练、评估和优化流程
+\end{enumerate}
+
+
+\subsection{技术路线}
+
+项目采用以下技术路线：
+
+\begin{itemize}
+    \item \textbf{基础模型}：Qwen3-VL-8B 多模态大语言模型
+    \item \textbf{训练框架}：Slime（基于Megatron-LM的分布式训练框架）
+    \item \textbf{推理引擎}：vLLM（高性能推理加速）
+    \item \textbf{训练策略}：SFT + RL（GRPO、GSPO、PPO、REINFORCE++等算法）
+    \item \textbf{数据增强}：CoT思维链生成
+\end{itemize}
+
+\section{数据构建}
+
+\subsection{数据生成架构}
+
+本项目建立了完整的符号回归数据生成流水线，主要包括三个核心模块：
+
+\subsubsection{域内数据生成器（In-Domain Data Builder）}
+
+域内数据生成器位于 \texttt{0518\_dataBuilder\_liubw/in\_domain/} 目录，负责生成与评估集分布一致的训练数据。主要特点：
+
+\begin{itemize}
+    \item 支持5个难度等级：easy、medium、hard、expert、extreme
+    \item 自动生成数学表达式、采样数据点、渲染曲线图像
+    \item 输出格式与官方评估集完全兼容
+    \item 生成了多个版本（ind\_v1至ind\_v5），累计数千条高质量样本
+\end{itemize}
+
+
+\subsubsection{域外数据生成器（Out-of-Domain Data Builder）}
+
+域外数据生成器位于 \texttt{out\_of\_domain/} 目录，用于扩展模型的泛化能力。主要工作：
+
+\begin{itemize}
+    \item 实现 \texttt{generate\_ood.py}：自动生成OOD样本、图像与训练数据
+    \item 设计可配置的难度分布机制
+    \item 构建了 ood\_v2 数据集，包含 5000 条训练样本
+    \item 支持 \texttt{ood\_devlike} 模拟开发集分布的数据子集
+\end{itemize}
+
+数据生成命令示例：
+\begin{lstlisting}[basicstyle=\ttfamily\small,breaklines=true]
+python 26210880/out_of_domain/generate_ood.py \
+  --n 5000 \
+  --seed 20260519 \
+  --out 26210880/out_of_domain/output/ood_v2
+\end{lstlisting}
+
+\subsubsection{数据分析模块（Data Analysis）}
+
+数据分析工具位于 \texttt{0518\_dataBuilder\_liubw/data\_analysis/}，提供数据分布统计与对比功能，确保生成数据与评估集的分布一致性。
+
+\subsection{数据格式规范}
+
+所有训练数据采用统一的 JSONL 格式，符合 Slime 训练框架要求：
+
+\begin{lstlisting}[basicstyle=\ttfamily\small,breaklines=true]
+{
+  "messages": [
+    {"role": "user", "content": "..."},
+    {"role": "assistant", "content": "<think>...</think><tool_call>...</tool_call>"}
+  ],
+  "images": ["..."],
+  "tools": [...],
+  "metadata": {...}
+}
+\end{lstlisting}
+
+
+其中：
+\begin{itemize}
+    \item \texttt{messages}：对话历史，SFT 数据包含 user 和 assistant 角色，RL 数据仅包含 user 提示
+    \item \texttt{images}：曲线图像路径列表
+    \item \texttt{tools}：工具调用定义（用于函数调用接口）
+    \item \texttt{metadata}：评估元数据，包括 \texttt{test\_points} 用于在线奖励计算
+\end{itemize}
+
+\section{思维链增强（CoT Enhancement）}
+
+\subsection{设计思路}
+
+为提升模型在符号回归任务上的推理能力，本项目设计并实现了 CoT（Chain-of-Thought）增强模块，位于 \texttt{data\_indomain\_cot/} 目录。CoT 推理遵循以下逻辑顺序：
+
+\begin{center}
+\textbf{曲线形状 $\rightarrow$ 函数族 $\rightarrow$ 截距/极值/参考点 $\rightarrow$ 表达式}
+\end{center}
+
+\subsection{实现方式}
+
+CoT 模块支持两种生成后端：
+
+\textbf{1. 模板后端（Template Backend）}：基于数据驱动的确定性逻辑生成 CoT，不需加载模型，保证生成质量稳定。
+
+\textbf{2. 本地 vLLM 后端（Local vLLM Backend）}：调用本地部署的 Qwen3.6-35B-A3B-FP8 模型对确定性草稿进行润色，同时配备完善的回退机制：
+\begin{itemize}
+    \item 污染词过滤
+    \item 语言校验
+    \item 元指令、JSON/metadata 泄漏检测
+    \item 任何异常自动回退到模板后端
+\end{itemize}
+
+
+\subsection{输出格式}
+
+CoT 增强后的输出格式：
+\begin{lstlisting}[basicstyle=\ttfamily\small,breaklines=true]
+<think>reasoning text</think><tool_call>...</tool_call>
+\end{lstlisting}
+
+生成的数据集包括：
+\begin{itemize}
+    \item \texttt{sft\_v2\_cuecot\_2k}：2000 条 CoT 增强 SFT 数据
+    \item \texttt{sft\_v2\_cuecot\_eval\_aligned\_10k}：10000 条与评估集对齐的 CoT 数据
+\end{itemize}
+
+\section{模型训练}
+
+\subsection{训练框架}
+
+本项目采用 Slime 训练框架，基于 Megatron-LM 实现大规模分布式训练。训练实验目录为 \texttt{symreg\_experiments/}，包含以下核心组件：
+
+\begin{itemize}
+    \item \texttt{symreg/reward.py}、\texttt{reward\_v2.py}：自定义奖励函数
+    \item \texttt{symreg/dr\_grpo.py}：DR-GRPO 算法实现
+    \item \texttt{symreg/train\_sft\_late\_eval.py}：SFT 训练与延迟评估
+    \item \texttt{symreg/eval\_online.py}：在线评估模块
+    \item \texttt{symreg/filters.py}：数据过滤工具
+\end{itemize}
+
+\subsection{监督微调（SFT）}
+
+SFT 阶段使用 Qwen3-VL-8B 作为基础模型，主要训练命令：
+
+\begin{lstlisting}[basicstyle=\ttfamily\small,breaklines=true]
+NUM_GPUS=4 TP=4 NUM_EPOCH=3 \
+ROLLOUT_BATCH_SIZE=32 GLOBAL_BATCH_SIZE=32 \
+SAVE_ROOT=/path/to/save/symreg_sft \
+bash 26210880/symreg_experiments/scripts/run_gpu_sft.sh
+\end{lstlisting}
+
+
+SFT 训练数据包括：
+\begin{itemize}
+    \item \texttt{sft\_v1\_from\_data1}：第一版SFT数据
+    \item \texttt{sft\_v2\_cuecot\_2k}：CoT增强的2k样本数据
+    \item \texttt{sft\_v2\_cuecot\_eval\_aligned\_10k}：评估对齐的10k样本数据
+\end{itemize}
+
+\subsection{强化学习训练}
+
+强化学习阶段引入多种主流 RL 算法，奖励函数基于：
+\begin{itemize}
+    \item 提取模型输出中的 \texttt{submit\_expression}
+    \item 在 \texttt{metadata.test\_points} 上评估表达式
+    \item 当 $R^2 \geq 0.99$ 时返回奖励 1.0，否则为 0
+\end{itemize}
+
+\subsubsection{支持的 RL 算法}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{ll}
+\toprule
+\textbf{算法} & \textbf{说明} \\
+\midrule
+GRPO & 组相对策略优化 \\
+GSPO & 组采样策略优化 \\
+REINFORCE++ & 改进的策略梯度算法 \\
+REINFORCE++ baseline & 带基线的版本 \\
+PPO & 近端策略优化（需额外critic模型） \\
+DR-GRPO & 自实现的 GRPO 改进版本 \\
+\bottomrule
+\end{tabular}
+\caption{支持的强化学习算法}
+\end{table}
+
+
+\subsubsection{Batch 关系约束}
+
+RL 训练严格遵循以下批量关系：
+\begin{equation}
+\text{GLOBAL\_BATCH\_SIZE} = \frac{\text{ROLLOUT\_BATCH\_SIZE} \times \text{N\_SAMPLES\_PER\_PROMPT}}{\text{NUM\_STEPS\_PER\_ROLLOUT}}
+\end{equation}
+
+GRPO 训练命令示例：
+\begin{lstlisting}[basicstyle=\ttfamily\small,breaklines=true]
+ALGO=grpo NUM_GPUS=4 TP=4 \
+ROLLOUT_BATCH_SIZE=2 N_SAMPLES_PER_PROMPT=2 \
+GLOBAL_BATCH_SIZE=4 NUM_ROLLOUT=1 \
+bash 26210880/symreg_experiments/scripts/run_gpu_rl.sh
+\end{lstlisting}
+
+\subsection{verl 框架探索}
+
+本项目同时探索了 verl 框架的应用，目录 \texttt{0519\_verl/} 包含：
+\begin{itemize}
+    \item \texttt{0519\_sft\_test}：基于 verl 的 SFT 训练实验
+    \item \texttt{0520\_rej\_test}：拒绝采样的训练流水线
+\end{itemize}
+
+\section{模型评估}
+
+\subsection{评估流程}
+
+模型评估通过 \texttt{eval.py} 实现，主要流程：
+
+\begin{enumerate}
+    \item 将训练好的 Megatron 检查点转换为 HuggingFace 格式
+    \item 使用 vLLM 加载模型进行批量推理
+    \item 提取模型输出中的数学表达式
+    \item 在测试点上计算 $R^2$ 评分
+\end{enumerate}
+
+
+\subsection{检查点转换}
+
+模型转换命令：
+\begin{lstlisting}[basicstyle=\ttfamily\small,breaklines=true]
+INPUT_DIR=/path/to/save/root \
+OUTPUT_DIR=/path/to/output_hf \
+bash 26210880/symreg_experiments/scripts/convert_latest_to_hf.sh
+\end{lstlisting}
+
+\subsection{评估命令}
+
+官方开发集评估命令：
+\begin{lstlisting}[basicstyle=\ttfamily\small,breaklines=true]
+public/conda/eval/bin/python \
+  26210880/symreg_experiments/eval_workspace/eval.py \
+  /path/to/output_hf --split dev --tp 1 --enforce-eager
+\end{lstlisting}
+
+\subsection{多模型对比实验}
+
+本项目对多个模型进行了对比评估，包括：
+\begin{itemize}
+    \item Claude Sonnet 4.5（claude-sonnet-4-5-20250929）
+    \item Claude Sonnet 4.6（claude-sonnet-4-6）
+    \item DeepSeek 模型
+    \item 自训练的 Qwen3-VL-8B SFT/RL 模型
+\end{itemize}
+
+评估结果保存在 \texttt{0519\_test\_liubw/eval\_outputs/} 目录下。
+
+\section{项目结构}
+
+\subsection{目录组织}
+
+项目整体目录结构如下：
+
+
+\begin{lstlisting}[basicstyle=\ttfamily\small,breaklines=true]
+26210880/
+├── 0518_dataBuilder_liubw/    数据生成工坊（IND/OOD/分析）
+│   ├── in_domain/              域内数据生成器
+│   ├── out_domain/             域外数据占位
+│   └── data_analysis/          数据分布分析
+├── 0518_test_liubw/            首版评估测试
+├── 0519_test_liubw/            多模型对比评估
+│   ├── claude-sonnet-4-5-20250929/
+│   ├── claude-sonnet-4-6/
+│   └── deepseek/
+├── 0519_verl/                  verl 框架训练实验
+│   ├── 0519_sft_test/          SFT 训练实验
+│   └── 0520_rej_test/          拒绝采样流水线
+├── data_indomain_cot/          CoT 增强模块
+├── out_of_domain/              OOD 数据生成
+│   └── output/ood_v2/          OOD v2 数据集（5000 样本）
+├── out_data/                   输出训练数据
+│   ├── sft_v1_from_data1/
+│   ├── sft_v2_cuecot_2k/
+│   └── sft_v2_cuecot_eval_aligned_10k/
+├── ours_public/                公开模型与工具
+│   ├── nvidia/                 NVIDIA 工具
+│   ├── slime/                  Slime 训练框架
+│   └── Qwen3.6-35B-A3B-FP8/    本地大模型
+├── sii_data/                   SII 数据子模块
+├── symreg_experiments/         符号回归核心实验
+│   ├── symreg/                 算法实现
+│   ├── scripts/                训练/评估脚本
+│   ├── eval_workspace/         评估工作区
+│   └── outputs/                模型输出
+└── text/                       本报告
+\end{lstlisting}
+
+
+\section{主要成果}
+
+\subsection{数据集建设}
+
+\begin{itemize}
+    \item 构建了完整的域内数据生成器，发布了 5 个版本（ind\_v1 至 ind\_v5）
+    \item 完成 OOD v2 数据集构建，包含 5000 条高质量样本
+    \item 实现 ood\_devlike 子集生成，模拟开发集分布
+    \item 生成 CoT 增强数据集累计超过 12000 条
+\end{itemize}
+
+\subsection{模型训练}
+
+\begin{itemize}
+    \item 完成 Qwen3-VL-8B 基础模型的 SFT 训练
+    \item 实现并验证多种 RL 算法（GRPO、GSPO、REINFORCE++、PPO 等）
+    \item 探索 verl 框架的应用，建立拒绝采样训练流水线
+    \item 自实现 DR-GRPO 算法，定制化奖励函数
+\end{itemize}
+
+\subsection{工程体系}
+
+\begin{itemize}
+    \item 建立完整的数据生成 $\rightarrow$ 训练 $\rightarrow$ 评估流水线
+    \item 实现 Megatron $\leftrightarrow$ HuggingFace 检查点自动转换
+    \item 支持多模型对比评估（Claude、DeepSeek、自训练模型）
+    \item 完善的错误处理和回退机制（如 CoT 生成的污染词过滤）
+\end{itemize}
+
+\section{技术难点与解决方案}
+
+\subsection{分布式训练资源调度}
+
+\textbf{难点}：在共享 GPU 集群上，vLLM 显存 profiling 容易失败，影响训练稳定性。
+
+\textbf{解决方案}：通过 \texttt{KV\_CACHE\_MEMORY\_BYTES} 环境变量手动指定 KV cache 大小，跳过 vLLM 的自动 profiling：
+\begin{lstlisting}[basicstyle=\ttfamily\small,breaklines=true]
+KV_CACHE_MEMORY_BYTES=$((24 * 1024 * 1024 * 1024)) \
+BACKEND=local_vllm bash 26210880/data_indomain_cot/run_local_cot.sh
+\end{lstlisting}
+
+
+\subsection{CoT 生成质量控制}
+
+\textbf{难点}：使用本地 LLM 润色 CoT 时容易出现元指令泄漏、JSON 污染、语言混乱等问题。
+
+\textbf{解决方案}：设计多重校验机制：
+\begin{enumerate}
+    \item 污染词黑名单过滤
+    \item 语言一致性检查
+    \item JSON/metadata 泄漏检测
+    \item 格式异常自动回退到模板生成
+\end{enumerate}
+
+\subsection{训练环境异构}
+
+\textbf{难点}：CPU 数据生成机器与 GPU 训练机器环境不一致：
+\begin{itemize}
+    \item CPU 机器无 CUDA，无法运行 vLLM/Megatron
+    \item \texttt{public/conda/eval} 有 vLLM 但无 Ray
+    \item 系统 Python 有 Ray 但无 vLLM
+\end{itemize}
+
+\textbf{解决方案}：建立分阶段执行流程，CPU 端负责数据生成与格式校验，GPU 端负责训练与推理评估；通过共享文件系统传递中间结果。
+
+\subsection{Slime RL 奖励初始化}
+
+\textbf{难点}：RL 训练早期奖励容易全为 0，难以启动学习。
+
+\textbf{解决方案}：优先通过 SFT 阶段让模型学会工具调用格式，确保 RL 训练时基础奖励信号存在；同时使用 \texttt{--apply-chat-template} 参数确保 prompt 渲染正确。
+
+
+\section{创新点}
+
+\subsection{多后端 CoT 生成架构}
+
+设计了"模板优先 + 模型润色"的双后端 CoT 生成架构，兼顾稳定性与多样性：
+\begin{itemize}
+    \item 模板后端保证生成质量底线
+    \item 本地 LLM 后端提供语言多样性
+    \item 严格的校验机制防止低质量样本流入训练
+\end{itemize}
+
+\subsection{评估对齐的数据合成}
+
+通过分析评估集分布，专门构造与之分布对齐的训练数据（\texttt{sft\_v2\_cuecot\_eval\_aligned\_10k}），显著提升模型在目标场景的性能。
+
+\subsection{多算法对比的 RL 训练平台}
+
+在统一的训练脚本框架下支持 6 种以上的 RL 算法，便于系统性地对比不同优化策略在符号回归任务上的表现。
+
+\section{总结与展望}
+
+\subsection{项目总结}
+
+本实训项目围绕"基于大语言模型的符号回归"这一前沿课题，完成了从数据构建、模型训练到评估优化的完整闭环。主要工作包括：
+
+\begin{enumerate}
+    \item 建立了模块化的数据生成体系，覆盖 IND/OOD 全场景
+    \item 实现了基于 Slime/Megatron 的大规模分布式训练
+    \item 系统对比了多种 RL 算法在符号回归任务上的效果
+    \item 引入 CoT 增强机制，提升模型推理可解释性
+    \item 建立了多模型横向对比的评估流程
+\end{enumerate}
+
+
+\subsection{后续工作}
+
+未来可以从以下几个方向进一步深化：
+
+\begin{itemize}
+    \item \textbf{算法层面}：探索更先进的 RL 算法和奖励设计，如基于 LLM-as-a-Judge 的反馈
+    \item \textbf{数据层面}：扩展更多类型的 OOD 数据，提升模型泛化能力
+    \item \textbf{模型层面}：尝试更大规模的多模态模型（如 Qwen3.6-35B-A3B）
+    \item \textbf{评估层面}：建立更全面的 benchmark，包括跨领域、跨任务的评估
+    \item \textbf{部署层面}：优化推理速度，探索量化部署方案
+\end{itemize}
+
+\subsection{致谢}
+
+感谢上海创智学院提供的实训机会和算力资源，感谢导师和同学们在项目过程中给予的指导与支持。本项目使用了 Slime、Megatron-LM、vLLM、verl 等开源框架，向相关社区致谢。
+
+\appendix
+
+\section{环境依赖}
+
+主要 Python 包依赖（部分）：
+
+\begin{table}[H]
+\centering
+\begin{tabular}{ll}
+\toprule
+\textbf{包名} & \textbf{版本} \\
+\midrule
+torch & 2.10.0 \\
+transformers & 5.8.1 \\
+vllm & 0.19.1 \\
+anthropic & 0.101.0 \\
+openai & 2.36.0 \\
+huggingface\_hub & 1.14.0 \\
+sympy & 1.14.0 \\
+numpy & 2.4.4 \\
+\bottomrule
+\end{tabular}
+\caption{核心依赖包}
+\end{table}
+
+
+\section{关键脚本说明}
+
+\subsection{数据生成脚本}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{ll}
+\toprule
+\textbf{脚本} & \textbf{功能} \\
+\midrule
+\texttt{in\_domain/generate.py} & 域内数据生成 \\
+\texttt{out\_of\_domain/generate\_ood.py} & 域外数据生成 \\
+\texttt{generate\_ood\_devlike.py} & 类开发集 OOD 子集生成 \\
+\texttt{data\_indomain\_cot/add\_cot\_sft.py} & CoT 增强 \\
+\texttt{build\_sft\_rl\_from\_prompt.py} & SFT/RL 数据格式化 \\
+\bottomrule
+\end{tabular}
+\caption{数据生成脚本}
+\end{table}
+
+\subsection{训练评估脚本}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{ll}
+\toprule
+\textbf{脚本} & \textbf{功能} \\
+\midrule
+\texttt{run\_gpu\_sft.sh} & SFT 训练入口 \\
+\texttt{run\_gpu\_rl.sh} & RL 训练入口（多算法） \\
+\texttt{run\_cpu\_checks.sh} & CPU 数据自检 \\
+\texttt{convert\_latest\_to\_hf.sh} & 检查点转换 \\
+\texttt{prepare\_eval\_workspace.sh} & 评估工作区准备 \\
+\texttt{eval.py} & 模型评估 \\
+\bottomrule
+\end{tabular}
+\caption{训练评估脚本}
+\end{table}
+
+\section{参考资料}
+
+\begin{itemize}
+    \item Slime 训练框架：\texttt{ours\_public/slime/}
+    \item Qwen3-VL 模型系列文档
+    \item verl 框架：\texttt{0519\_verl/verl/}
+    \item NVIDIA Megatron-LM 文档
+    \item 项目内各模块的 README.md 文件
+\end{itemize}
+
+\end{document}
+

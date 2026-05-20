@@ -1,0 +1,17 @@
+{
+  "input": "/inspire/qb-ilm2/project/26summer-camp-21/26210880/0518_dataBuilder_liubw/in_domain/output/ind_v4/sft_rl/sft_train.jsonl",
+  "backend": "template",
+  "model_path": "/inspire/qb-ilm2/project/26summer-camp-21/26210880/ours_public/Qwen3.6-35B-A3B-FP8",
+  "prompt_file": "/inspire/qb-ilm2/project/26summer-camp-21/26210880/data_indomain_cot/prompt.txt",
+  "keep_input_prompt": false,
+  "limit": null,
+  "tensor_parallel_size": 8,
+  "enforce_eager": false,
+  "max_model_len": 32768,
+  "max_tokens": 16384,
+  "gpu_memory_utilization": 0.7,
+  "cot_language": "en",
+  "aligned_eval_max_new_tokens": 16384,
+  "aligned_eval_max_model_len": 32768,
+  "schema": "messages/images/tools/metadata; assistant=<think>...</think><tool_call>...</tool_call>"
+}

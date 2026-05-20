@@ -1,0 +1,31 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python3 *)",
+      "Bash(mkdir -p /root/.claude/plans)",
+      "Read(//root/.claude/**)",
+      "Bash(mkdir -p /inspire/qb-ilm2/project/26summer-camp-21/26210880/0518_dataBuilder_liubw/in_domain/output /inspire/qb-ilm2/project/26summer-camp-21/26210880/0518_dataBuilder_liubw/out_domain /inspire/qb-ilm2/project/26summer-camp-21/26210880/0518_dataBuilder_liubw/data_analysis)",
+      "Bash(touch /inspire/qb-ilm2/project/26summer-camp-21/26210880/0518_dataBuilder_liubw/in_domain/output/.gitkeep)",
+      "Bash(python -c ' *)",
+      "Read(//root/miniconda3/envs/**)",
+      "Bash(conda env *)",
+      "Bash(/root/miniconda3/envs/hf_cpu/bin/python *)",
+      "Read(//etc/inspire/bin/**)",
+      "Bash(/etc/inspire/bin/python3 -c \"import numpy, matplotlib; print\\(numpy.__version__, matplotlib.__version__\\)\")",
+      "Bash(/etc/inspire/bin/python3 -m in_domain.generate --n 5 --seed 0 --out in_domain/output/_smoke)",
+      "Bash(/etc/inspire/bin/python3 in_domain/smoke_test.py --n 15)",
+      "Bash(/etc/inspire/bin/python3 data_analysis/analyze.py in_domain/output/_smoke/samples.jsonl)",
+      "Bash(/etc/inspire/bin/python3 -m in_domain.generate --n 1000 --seed 42 --out in_domain/output/ind_v1)",
+      "Bash(/etc/inspire/bin/python3 data_analysis/analyze.py in_domain/output/ind_v1/samples.jsonl --compare /inspire/qb-ilm2/project/26summer-camp-21/26210880/0518_test_liubw/data/task/dev/samples.jsonl)",
+      "Bash(/etc/inspire/bin/python3 /inspire/qb-ilm2/project/26summer-camp-21/26210880/symreg_experiments/scripts/build_symreg_data.py --samples in_domain/output/ind_v1/samples.jsonl --out-dir in_domain/output/ind_v1/sft_rl)",
+      "Bash(/etc/inspire/bin/python3 -c \"import sys,json; o=json.loads\\(sys.stdin.read\\(\\)\\); print\\('keys:', list\\(o.keys\\(\\)\\)\\); print\\('msg roles:', [m['role'] for m in o['messages']]\\); print\\('image:', o['images'][0]\\); print\\('meta:', {k:o['metadata'][k] for k in \\('id','split','difficulty','expression_numpy'\\)}\\); print\\('user prompt head:', o['messages'][0]['content'][:120]\\)\")",
+      "Bash(/etc/inspire/bin/python3 data_analysis/analyze.py in_domain/output/ind_v1/samples.jsonl)",
+      "Bash(/etc/inspire/bin/python3 in_domain/smoke_test.py)",
+      "Bash(/etc/inspire/bin/python3 *)",
+      "Bash(cp /inspire/qb-ilm2/project/26summer-camp-21/26210880/0518_test_liubw/data/task/dev/images/ind_easy_0001.png /tmp/dev_sample.png)",
+      "Read(//tmp/**)",
+      "Read(//inspire/qb-ilm2/project/26summer-camp-21/26210880/symreg_experiments/scripts/**)",
+      "Read(//inspire/qb-ilm2/project/26summer-camp-21/26210880/symreg_experiments/**)"
+    ]
+  }
+}

@@ -1,0 +1,14 @@
+<image>
+You are a symbolic regression expert. Given a function curve plot and reference information, call submit_expression with the inferred numpy expression.
+
+Available functions: np.sin
+Reference points: (-6.1625, 0.1196)  (-5.2243, 0.4270)  (-3.4907, -0.3215)  (-1.2258, -0.3183)  (1.2258, 0.3183)  (3.4907, 0.3215)  (5.2243, -0.4270)  (6.1625, -0.1196)
+
+Rules:
+- Use only numpy (np.) functions.
+- The variable must be named x.
+- Return exactly one expression through the submit_expression tool.
+- Prefer a simple closed-form formula that matches the global curve.
+- If the function is nearly constant, submit a constant expression such as 3.5 + 0*x.
+
+You may reason inside <think>...</think> before calling the tool.

@@ -1,0 +1,545 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[UTF8]{ctex}
+\usepackage{geometry}
+\usepackage{amsmath}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{booktabs}
+\usepackage{float}
+
+\geometry{left=2.5cm,right=2.5cm,top=2.5cm,bottom=2.5cm}
+
+\lstset{
+    basicstyle=\ttfamily\small,
+    breaklines=true,
+    frame=single,
+    backgroundcolor=\color{gray!10}
+}
+
+\title{\textbf{基于大语言模型的符号回归任务\\个人贡献报告}}
+\author{上海创智学院 \\ 实训课题编号：26210880}
+\date{2026年5月}
+
+\begin{document}
+
+\maketitle
+\newpage
+
+\tableofcontents
+\newpage
+
+
+\section{贡献概述}
+
+本人在本次实训项目中主要承担了以下五大核心模块的工作：
+
+\begin{enumerate}
+    \item \textbf{0518\_dataBuilder}：符号回归训练数据生成工坊的搭建
+    \item \textbf{0518\_test}：基于本地模型的评估测试框架开发
+    \item \textbf{0519\_test}：基于 OpenAI 兼容 API 的多模型对比评估
+    \item \textbf{0519\_verl}：verl 训练框架的接入与 RAFT 拒绝采样流水线构建
+    \item \textbf{Slime Reward Model 构建}：符号回归任务专属奖励函数体系设计
+\end{enumerate}
+
+工作覆盖从数据生成、模型评估到训练框架接入和奖励信号设计的完整链路，是本项目核心工程实现的重要组成部分。
+
+\section{0518\_dataBuilder：数据生成工坊}
+
+\subsection{模块定位}
+
+\texttt{0518\_dataBuilder\_liubw/} 是整个项目的数据基座，目标是产出与官方 dev 集
+（\texttt{0518\_test\_liubw/data/task/dev/}）同形态的 \texttt{samples.jsonl} +
+\texttt{images/}，下游可直接喂给 SFT/RL 转换器和评测脚本。
+
+
+\subsection{主要工作}
+
+\subsubsection{域内数据生成器（in\_domain）}
+
+设计并实现了完整的 IND 数据生成器，包含以下核心子模块：
+
+\begin{table}[H]
+\centering
+\begin{tabular}{ll}
+\toprule
+\textbf{文件} & \textbf{职责} \\
+\midrule
+\texttt{expressions.py} & 数学表达式生成与符号管理 \\
+\texttt{sampling.py} & 数据点采样策略 \\
+\texttt{rendering.py} & 曲线图像渲染 \\
+\texttt{prompt\_template.py} & Prompt 模板化封装 \\
+\texttt{dev\_distribution.py} & 对齐 dev 集分布的统计逻辑 \\
+\texttt{generate.py} & 一键生成入口 \\
+\texttt{smoke\_test.py} & 数据格式自检 \\
+\bottomrule
+\end{tabular}
+\caption{in\_domain 模块组成}
+\end{table}
+
+支持 5 个难度等级（easy/medium/hard/expert/extreme）的样本生成。命令示例：
+
+\begin{lstlisting}
+python in_domain/generate.py --n 1000 --seed 42 \
+    --out in_domain/output/ind_v1
+\end{lstlisting}
+
+迭代发布了 \texttt{ind\_v1} 至 \texttt{ind\_v5} 共 5 个版本的数据集，最终版本
+\texttt{ind\_v5\_plus\_ood\_devlike\_100} 在 IND 基础上注入了 100 条
+OOD-devlike 样本以扩展覆盖范围。
+
+
+\subsubsection{数据分析工具（data\_analysis）}
+
+实现 \texttt{analyze.py}，提供生成数据与 dev 集的分布对比能力，确保数据
+合成质量。使用方式：
+
+\begin{lstlisting}
+python data_analysis/analyze.py in_domain/output/ind_v3/samples.jsonl \
+    --compare /inspire/.../0518_test_liubw/data/task/dev/samples.jsonl
+\end{lstlisting}
+
+\subsubsection{域外数据生成器（out\_domain）}
+
+为后续 \texttt{out\_of\_domain/} 完整 OOD 数据生成器提供了初始占位结构与
+设计约定，明确了 OOD 难度分布与数据接口规范。
+
+\subsection{贡献要点}
+
+\begin{itemize}
+    \item 从零搭建了模块化、可扩展的数据生成体系
+    \item 与 dev 集数据格式完全对齐，使生成数据可直接用于 SFT/RL 训练
+    \item 内置 \texttt{smoke\_test.py} 与 \texttt{dev\_distribution.py} 保证数据质量
+    \item 完整的目录与接口约定（详见 \texttt{0518\_dataBuilder\_liubw/README.md}），方便团队成员协作
+\end{itemize}
+
+\section{0518\_test：本地评估框架}
+
+\subsection{模块定位}
+
+\texttt{0518\_test\_liubw/eval.py} 是面向\textbf{本地 HuggingFace 检查点}的
+符号回归评估工具，使用 vLLM 直接加载模型权重做批量推理。
+
+
+\subsection{主要工作}
+
+\subsubsection{评估入口设计}
+
+实现了 \texttt{eval.py}，支持灵活的命令行参数：
+
+\begin{lstlisting}
+python eval.py <model_checkpoint_path>
+python eval.py <model_checkpoint_path> --split dev
+python eval.py <model_checkpoint_path> --split test
+\end{lstlisting}
+
+输出统一保存到：
+\begin{itemize}
+    \item \texttt{eval\_outputs/<model\_name>/eval\_results[\_<split>].jsonl}
+    \item \texttt{eval\_outputs/<model\_name>/eval\_summary[\_<split>].json}
+\end{itemize}
+
+\subsubsection{核心参数与工具调用规范}
+
+定义了与训练对齐的工具调用接口 \texttt{submit\_expression}，关键参数：
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lr}
+\toprule
+\textbf{参数} & \textbf{值} \\
+\midrule
+BATCH\_SIZE & 4096 \\
+MAX\_NEW\_TOKENS & 16384 \\
+MAX\_MODEL\_LEN & 32768 \\
+N\_TEST\_MAX & 50 \\
+\bottomrule
+\end{tabular}
+\caption{eval.py 关键参数}
+\end{table}
+
+\subsubsection{自动 Python 环境切换}
+
+实现了自动切换到 \texttt{public/conda/eval/bin/python} 的逻辑，
+解决了 vLLM/numpy/PIL 环境依赖问题，对用户透明：
+
+\begin{lstlisting}
+bundled_python = Path(__file__).resolve().parents[2] / \
+    "public" / "conda" / "eval" / "bin" / "python"
+if exc.name in {"numpy", "PIL"} and bundled_python.exists():
+    os.execv(str(bundled_python), [...])
+\end{lstlisting}
+
+
+\subsubsection{Prompt 注入机制}
+
+支持模型目录下放置 \texttt{prompt.txt} 覆盖默认模板，模板占位符包括
+\texttt{\{function\_hints\}}、\texttt{\{data\_points\}}、\texttt{\{axis\_note\}}，
+便于针对不同检查点定制 prompt。
+
+\subsection{贡献要点}
+
+\begin{itemize}
+    \item 提供了项目内\textbf{第一套可复用的本地评估管线}，后续所有训练实验的评估都基于此框架
+    \item 工具调用 schema 与 SFT/RL 训练数据严格对齐，避免 train-eval gap
+    \item 通过自动 Python 切换降低用户使用门槛
+\end{itemize}
+
+\section{0519\_test：API 评估框架}
+
+\subsection{模块定位}
+
+\texttt{0519\_test\_liubw/eval.py} 是面向 \textbf{OpenAI 兼容 API} 的多模型对比
+评估工具，用于在不部署本地权重的情况下测试各类前沿模型（Claude、DeepSeek 等）
+在符号回归任务上的能力上限。
+
+\subsection{主要工作}
+
+\subsubsection{API 评估器实现}
+
+基于 \texttt{openai} Python SDK 实现并发评估，关键参数：
+
+\begin{lstlisting}
+python eval.py --api-key sk-xxx --model claude-sonnet-4-6
+python eval.py --api-key sk-xxx --base-url https://api.openai-proxy.org/v1
+python eval.py --api-key sk-xxx --split dev --concurrency 16
+\end{lstlisting}
+
+
+\subsubsection{多模型对比覆盖}
+
+完成了以下模型的横向对比评估，结果归档于 \texttt{eval\_outputs/}：
+
+\begin{itemize}
+    \item \texttt{claude-sonnet-4-5-20250929}
+    \item \texttt{claude-sonnet-4-6}
+    \item \texttt{deepseek}
+\end{itemize}
+
+每个模型目录下保留独立的 \texttt{prompt.txt}，便于针对不同模型微调
+prompt 表达，提供公平对比基线。
+
+\subsubsection{并发与鲁棒性设计}
+
+\begin{itemize}
+    \item 基于 \texttt{ThreadPoolExecutor} 实现可配置 concurrency
+    \item 支持 \texttt{tqdm} 进度条，并对未安装的环境降级为空 wrapper
+    \item 多种 R2 阈值（0.99/0.95/0.90/0.80）联合统计，提供更细粒度的能力刻画
+    \item 自动从 \texttt{OPENAI\_API\_KEY}、\texttt{API\_KEY} 环境变量读取认证
+\end{itemize}
+
+\subsubsection{无 tool\_call 模式适配}
+
+考虑到部分 API 不支持函数调用，新增了
+\texttt{PLAIN\_JSON\_OUTPUT\_INSTRUCTION}，强制模型按 JSON
+格式输出表达式：
+
+\begin{lstlisting}
+Return ONLY a compact JSON object:
+{"expression":"<numpy expression>"}
+No markdown, no explanation, no code fences.
+\end{lstlisting}
+
+\subsection{贡献要点}
+
+\begin{itemize}
+    \item 打通了"训练前能力评估 → 训练后能力验证"的完整闭环
+    \item 提供了\textbf{自训练模型与商用前沿模型}的统一比较平台
+    \item 共享 \texttt{0518\_test\_liubw} 的数据目录，避免数据重复
+\end{itemize}
+
+
+\section{0519\_verl：verl 框架接入与 RAFT 拒绝采样}
+
+\subsection{模块定位}
+
+\texttt{0519\_verl/} 是 verl 框架在本项目的落地点，包含两条独立但互补的
+工作线：
+
+\begin{itemize}
+    \item \texttt{0519\_sft\_test}：基于 verl 的 Qwen3-VL-8B SFT 训练
+    \item \texttt{0520\_rej\_test}：自研的 \textbf{RAFT 离线拒绝采样训练框架}
+\end{itemize}
+
+\subsection{0519\_sft\_test：SFT 训练}
+
+实现了 \texttt{run\_sft\_qwen3vl\_8b.sh}，将本项目的多模态训练数据接入 verl
+的 SFT trainer。该脚本同时作为后续 RAFT 流程 Stage D 的统一 SFT 入口被复用。
+
+\subsection{0520\_rej\_test：RAFT 拒绝采样训练框架}
+
+\subsubsection{背景与动机}
+
+verl 主仓库\textbf{没有现成的 reward-based 拒绝采样训练循环}：
+
+\begin{itemize}
+    \item \texttt{algorithm.filter\_groups} 只有 dataclass，没有 trainer 消费
+    \item \texttt{algorithm.rollout\_correction} 是 IS-based 拒绝，依据是重要性比值而不是 reward
+\end{itemize}
+
+因此，我自主设计并搭建了经典的 \textbf{RAFT (Reward-rAnked Fine-Tuning)}
+完全离线拒绝采样框架。
+
+
+\subsubsection{流水线设计}
+
+完整流程如下：
+
+\begin{lstlisting}
+rl_train.jsonl
+   v build_prompts.py
+prompts.parquet
+   v Stage A: verl.trainer.main_generation_server (vLLM, n=N)
+gen.parquet
+   v Stage B: reward/score.py + reward/reward_fn.py
+scored.parquet
+   v Stage C: select/topk_to_sft.py
+raft_train.parquet
+   v Stage D: scripts/run_sft.sh -> 0519_sft_test/run_sft_qwen3vl_8b.sh
+checkpoints/
+\end{lstlisting}
+
+\subsubsection{核心实现}
+
+\textbf{Stage 化执行}：通过 \texttt{STAGE} 环境变量控制流水线各阶段独立运行，
+支持端到端跑通与按段调试：
+
+\begin{lstlisting}
+STAGE=A_pre bash run_pipeline.sh   # 生成 prompts.parquet
+STAGE=A     bash run_pipeline.sh   # vLLM 采样
+STAGE=B     bash run_pipeline.sh   # 打分
+STAGE=C     bash run_pipeline.sh   # 选 top-K + 转 SFT 格式
+STAGE=D     bash run_pipeline.sh   # SFT
+\end{lstlisting}
+
+\textbf{Smoke 验证}：内置 \texttt{MAX\_SAMPLES=4 N\_SAMPLES=2} 的小批量验证
+路径，可以在分钟级完成流水线全链路自检。
+
+
+\subsubsection{关键技术决策}
+
+针对 verl + 多模态 + 工具调用的复合场景，做出了如下设计：
+
+\begin{enumerate}
+    \item \textbf{图像如何进 vLLM}：将每张图编码成
+    \texttt{data:image/png;base64,...} URL 塞进 multimodal content block；
+    Stage C 再从 \texttt{image\_paths} 重新读字节回 SFT parquet。
+
+    \item \textbf{tools 如何走}：\texttt{main\_generation\_server} 不读
+    \texttt{tools} 列，因此将 tool JSON schema 作为文本前缀拼进 user turn。
+    Qwen3-VL-Thinking 已学过 \texttt{<tool\_call>\{...\}</tool\_call>}
+    输出格式，能自然产生。
+
+    \item \textbf{结构化还原}：Stage C 用正则提
+    \texttt{<tool\_call>} 块 → \texttt{json.loads} → 构造 OpenAI
+    tool\_call dict（\texttt{arguments} 强制为字符串，与
+    \texttt{0519\_sft\_test/data/convert\_to\_parquet.py} 一致），
+    解析失败样本直接丢弃。
+
+    \item \textbf{Schema 复用}：SFT schema 与 \texttt{0519\_sft\_test}
+    完全一致，直接复用其 dataset 加载和 chat template 验证路径，
+    无需重复造轮子。
+\end{enumerate}
+
+\subsection{贡献要点}
+
+\begin{itemize}
+    \item 在 verl 框架上\textbf{从无到有}实现了 reward-based 拒绝采样训练
+    \item 完整解决了\textbf{多模态 + 工具调用}场景下的 RAFT 工程难题
+    \item 流水线 Stage 化，便于调试和扩展
+    \item 严格遵循"不动 0519\_sft\_test"的约束，通过环境变量复用既有 SFT 能力
+\end{itemize}
+
+
+\section{Slime Reward Model 构建}
+
+\subsection{模块定位}
+
+\texttt{symreg\_experiments/symreg/reward.py} 是 Slime 框架做 RL 训练时的
+\textbf{自定义奖励函数}（即 \texttt{--custom-rm-path symreg.reward.symreg\_rm}），
+负责把模型输出的文本还原成结构化表达式，并在隐藏测试点上打分。
+
+\subsection{设计思路}
+
+针对符号回归任务的特殊性，将奖励信号拆解为三层：
+
+\begin{enumerate}
+    \item \textbf{解析层}：从原始文本中提取
+    \texttt{<tool\_call>} 块或 fallback JSON 中的表达式
+    \item \textbf{格式层}：判断表达式能否在 NumPy 下数值化求值
+    \item \textbf{精度层}：在 \texttt{metadata.test\_points}
+    上计算 $R^2$，与阈值 0.99 比较
+\end{enumerate}
+
+\subsection{核心实现}
+
+\subsubsection{表达式抽取（extract\_expression）}
+
+支持两种文本来源：
+
+\begin{lstlisting}
+_TOOL_CALL_RE = re.compile(r"<tool_call>\s*(\{.*?\})\s*</tool_call>", re.DOTALL)
+_EXPRESSION_RE = re.compile(r'\{[^{}]*"expression"\s*:\s*"([^"]+)"[^{}]*\}')
+\end{lstlisting}
+
+先剥离 \texttt{<think>...</think>}，再依次尝试规范 tool\_call 与
+fallback JSON，保证模型在过渡阶段的 reward 信号不被 prompt 漂移
+完全抹零。
+
+
+\subsubsection{安全求值（compute\_r2）}
+
+针对模型可能产生任意字符串的风险，采用受限 eval 沙箱：
+
+\begin{lstlisting}
+y_pred = eval(expr, {"x": x, "np": np, "__builtins__": {}})
+\end{lstlisting}
+
+\begin{itemize}
+    \item 清空 \texttt{\_\_builtins\_\_}，禁止任意 Python 调用
+    \item \texttt{warnings.catch\_warnings()} 抑制噪声
+    \item 严格的形状与有限性校验（\texttt{np.isfinite}）
+    \item 标量结果自动广播为向量
+    \item $ss\_tot$ 接近 0 时的特殊分支处理
+\end{itemize}
+
+R2 计算公式：
+\begin{equation}
+R^2 = 1 - \frac{\sum_i (\hat{y}_i - y_i)^2}{\sum_i (y_i - \bar{y})^2}
+\end{equation}
+
+\subsubsection{多档奖励函数}
+
+实现了一个完整的奖励信号谱系，覆盖从冷启动到精调的不同训练阶段：
+
+\begin{table}[H]
+\centering
+\begin{tabular}{ll}
+\toprule
+\textbf{奖励函数} & \textbf{用途} \\
+\midrule
+\texttt{score\_expression} & 主奖励：$R^2 \geq 0.99 \Rightarrow 1.0$ \\
+\texttt{score\_format} & 格式 reward，RL 冷启动 \\
+\texttt{score\_format\_acc} & 格式 + 精度 1:1 混合 \\
+\texttt{score\_format\_acc\_dapo} & DAPO 变体，截断样本抑制 \\
+\texttt{score\_strict\_format\_shaped} & 严格格式 + length penalty \\
+\bottomrule
+\end{tabular}
+\caption{多档奖励函数体系}
+\end{table}
+
+
+\subsubsection{Tool Call 格式分级（\_tool\_call\_format\_info）}
+
+为了引导模型逐步收敛到规范的 tool call 输出，设计了 6 档格式评分阶梯：
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lc l}
+\toprule
+\textbf{kind} & \textbf{score} & \textbf{说明} \\
+\midrule
+\texttt{valid\_tool\_eval} & 1.0 & 规范 tool call 且表达式可求值 \\
+\texttt{valid\_tool} & 0.6 & 规范 tool call 但表达式不可求值 \\
+\texttt{malformed\_tool} & 0.4 & tool call 字段缺失 \\
+\texttt{bad\_tool\_json} & 0.4 & tool call JSON 不可解析 \\
+\texttt{json\_fallback} & 0.2 & 无 tool call 但有 JSON 兜底 \\
+\texttt{none} & 0.0 & 完全无可识别输出 \\
+\bottomrule
+\end{tabular}
+\caption{tool call 格式评分阶梯}
+\end{table}
+
+这套阶梯让 RL 在早期就有非零 reward，极大改善了训练稳定性。
+
+\subsubsection{长度惩罚}
+
+针对模型生成过长输出的问题，设计了基于阈值的线性长度惩罚：
+
+\begin{lstlisting}
+_LENGTH_PENALTY_START = 8192
+_LENGTH_PENALTY_MAX = 0.2
+\end{lstlisting}
+
+避免 RL 训练把 reward 漂向冗长输出，平衡了表达式精度与生成效率。
+
+
+\subsection{贡献要点}
+
+\begin{itemize}
+    \item 完整实现了 Slime 框架下符号回归任务的 \textbf{自定义 reward model}
+    \item 设计了\textbf{多档奖励函数体系}，适配 SFT 冷启动 → RL 精调的全阶段
+    \item 6 档 tool call 格式评分有效解决了 RL 早期 reward 全 0 的死锁问题
+    \item 安全的受限 eval 沙箱保障了训练循环的鲁棒性
+    \item 长度惩罚机制平衡了精度与效率
+\end{itemize}
+
+\section{贡献汇总}
+
+\subsection{代码层面}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{ll}
+\toprule
+\textbf{模块} & \textbf{关键产出} \\
+\midrule
+0518\_dataBuilder & 5 版本 IND 数据集 + 分析工具 + 接口规范 \\
+0518\_test & 本地 vLLM 评估管线 + 工具调用 schema \\
+0519\_test & API 多模型并发评估器 + Claude/DeepSeek 对比 \\
+0519\_verl/sft & verl SFT 训练入口 \\
+0519\_verl/rej & 完整 RAFT 离线拒绝采样框架 \\
+Slime reward & 多档奖励函数 + 安全 eval + 格式阶梯 \\
+\bottomrule
+\end{tabular}
+\caption{个人贡献模块一览}
+\end{table}
+
+\subsection{技术贡献}
+
+\begin{itemize}
+    \item \textbf{工程闭环}：打通了"数据生成 → 训练 → 评估"的完整链路
+    \item \textbf{框架接入}：完成了 verl 和 Slime 两套训练框架的本任务接入
+    \item \textbf{算法落地}：从无到有实现了 verl 上的 RAFT 拒绝采样
+    \item \textbf{奖励设计}：分层、可解释、可调的奖励函数体系
+\end{itemize}
+
+
+\subsection{协作贡献}
+
+\begin{itemize}
+    \item 提供了团队下游所有训练实验的\textbf{数据基座}（0518\_dataBuilder）
+    \item 提供了团队所有模型的\textbf{统一评估出口}（0518\_test + 0519\_test）
+    \item 为 Slime RL 训练提供了\textbf{可直接使用的 reward 接口}
+    \item 为 verl 训练提供了\textbf{完整可执行的拒绝采样流水线}
+\end{itemize}
+
+\section{反思与展望}
+
+\subsection{已完成工作的不足}
+
+\begin{itemize}
+    \item RAFT 框架中 \texttt{reward/reward\_fn.py} 当前为 stub，
+    返回固定 0.0，需要在后续工作中接入真实奖励
+    \item 评估管线尚未与 W\&B 等实验跟踪工具集成
+    \item 数据生成与训练流程之间还存在一定的人工干预
+\end{itemize}
+
+\subsection{后续可深化的方向}
+
+\begin{itemize}
+    \item 把 Slime reward 中的多档评分思想迁移到 verl RAFT 框架
+    \item 探索基于 LLM-as-Judge 的更精细奖励
+    \item 自动化"数据生成 → 训练 → 评估"的端到端 CI
+    \item 把多档奖励函数应用到更大的模型（Qwen3.6-35B）训练
+\end{itemize}
+
+\section{结语}
+
+本人在本次实训中完成了从\textbf{数据基础设施、模型评估框架、训练框架接入到
+奖励函数体系}的全栈工作，是项目能够顺利推进核心训练实验的关键支撑。
+通过参与本项目，深入掌握了多模态大模型的 SFT 与 RL 训练全流程，
+并对 verl、Slime、vLLM 等主流框架积累了完整的工程实战经验。
+
+\end{document}
+

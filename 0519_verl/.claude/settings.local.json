@@ -1,0 +1,24 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(env)",
+      "Bash(curl -s -o /dev/null -w \"HTTP %{http_code}  time=%{time_total}s\\\\n\" --max-time 5 http://nexus.sii.shaipower.online/repository/pypi/simple/)",
+      "Bash(curl -s -o /dev/null -w \"HTTPS %{http_code}  time=%{time_total}s\\\\n\" --max-time 5 https://nexus.sii.shaipower.online/repository/pypi/simple/)",
+      "Bash(curl -s -o /dev/null -w \"HTTP %{http_code}  time=%{time_total}s\\\\n\" --max-time 15 http://nexus.sii.shaipower.online/repository/pypi/simple/)",
+      "Bash(python3 -c \"import sys, json; d=json.loads\\(sys.stdin.read\\(\\)\\); print\\(json.dumps\\(d, indent=2, ensure_ascii=False\\)[:3000]\\)\")",
+      "Bash(python3 -c ' *)",
+      "Bash(nvidia-smi)",
+      "Bash(python3 *)",
+      "Read(//root/miniconda3/envs/**)",
+      "Bash(conda env *)",
+      "Bash(/root/miniconda3/envs/verl/bin/python *)",
+      "Bash(/root/miniconda3/envs/verl/bin/pip list *)",
+      "Bash(chmod +x *)",
+      "Bash(/root/miniconda3/envs/verl/bin/pip show *)",
+      "Bash(grep -E \"\\\\.\\(py|sh\\)$\")",
+      "Read(//root/**)",
+      "Read(//root/envs/verl/**)",
+      "Bash(/root/envs/verl/bin/python3 -c \"import sys; print\\(sys.version.split\\(\\)[0]\\)\")"
+    ]
+  }
+}

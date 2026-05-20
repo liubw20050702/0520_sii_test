@@ -1,0 +1,27 @@
+{
+  "seed": 20260520,
+  "counts": {
+    "easy": 20,
+    "medium": 20,
+    "hard": 20,
+    "expert": 20,
+    "extreme": 20
+  },
+  "total": 100,
+  "difficulty_policy": "match public/data/task/dev complexity; add sparse simple OOD families only",
+  "light_ood_families": [
+    "np.tanh",
+    "np.arctan",
+    "rational peak",
+    "shifted Gaussian"
+  ],
+  "style_perturbations": [
+    "line color",
+    "image size",
+    "resolution",
+    "grid strength",
+    "light blur/noise"
+  ],
+  "samples": "26210880/out_of_domain/ood_devlike_100/samples.jsonl",
+  "images": "26210880/out_of_domain/ood_devlike_100/images"
+}
