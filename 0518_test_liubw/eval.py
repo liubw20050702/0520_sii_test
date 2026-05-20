@@ -289,7 +289,7 @@ def main():
         print(f"[ERROR] Model path not found: {model_path}", file=sys.stderr)
         sys.exit(1)
 
-    prompt_file = model_path / "prompt.txt"
+    prompt_file = model_path / "prompt_v5_minimal.txt"
     template = prompt_file.read_text(encoding="utf-8").strip() if prompt_file.exists() else DEFAULT_PROMPT
     print(f"[INFO] Prompt: {'custom' if prompt_file.exists() else 'default'}")
 

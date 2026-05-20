@@ -1,0 +1,141 @@
+SLIME_DIR=/inspire/qb-ilm2/project/26summer-camp-21/26210880/ours_public/slime
+SAVE_ROOT=/inspire/qb-ilm2/project/26summer-camp-21/26210880/symreg_experiments/outputs/rl_gspo_eval20_mix_Qwen3-VL-8B-Thinking
+NUM_ROLLOUT=20
+ENABLE_EVAL=1
+EVAL_INTERVAL=20
+EVAL_DATA_PATH=/inspire/qb-ilm2/project/26summer-camp-21/26210880/0518_test_liubw/data/task/dev
+EVAL_MAX_RESPONSE_LEN=16384
+SYMREG_EVAL_PROMPT_FILE=/inspire/qb-ilm2/project/26summer-camp-21/26210880/0518_test_liubw/models/Qwen3-VL-8B-Thinking/prompt.txt
+ENABLE_TENSORBOARD=1
+TENSORBOARD_DIR=/inspire/qb-ilm2/project/26summer-camp-21/26210880/symreg_experiments/outputs/rl_gspo_eval20_mix_Qwen3-VL-8B-Thinking/tensorboard
+INIT_LOAD=/inspire/qb-ilm2/project/26summer-camp-21/public/model/Qwen3-VL-8B-Thinking
+REF_LOAD=/inspire/qb-ilm2/project/26summer-camp-21/public/model/Qwen3-VL-8B-Thinking
+CRITIC_LOAD=/inspire/qb-ilm2/project/26summer-camp-21/public/model/Qwen3-VL-8B-Thinking
+Usage stats collection is disabled.
+
+[37mLocal node IP[39m: [1m252.2.85.136[22m
+
+[32m--------------------[39m
+[32mRay runtime started.[39m
+[32m--------------------[39m
+
+[36mNext steps[39m
+  To add another node to this Ray cluster, run
+  [1m  ray start --address='252.2.85.136:6379'[22m
+  
+  To connect to this Ray cluster:
+    [35mimport[39m[26m ray
+    ray[35m.[39m[26minit(_node_ip_address[35m=[39m[26m[33m'252.2.85.136'[39m[26m)
+  
+  To submit a Ray job using the Ray Jobs CLI:
+  [1m  RAY_API_SERVER_ADDRESS='http://252.2.85.136:8265' ray job submit --working-dir . -- python my_script.py[22m
+  
+  See https://docs.ray.io/en/latest/cluster/running-applications/job-submission/index.html 
+  for more information on submitting Ray jobs to the Ray cluster.
+  
+  To terminate the Ray runtime, run
+  [1m  ray stop[22m
+  
+  To view the status of the cluster, use
+    [1mray status[22m[26m
+  
+  To monitor and debug Ray, view the dashboard at 
+    [1m252.2.85.136:8265[22m[26m
+  
+  [4mIf connection to the dashboard fails, check your firewall settings and network configuration.[24m
+[37mJob submission server address[39m: [1mhttp://127.0.0.1:8265[22m
+
+[32m-------------------------------------------------------[39m
+[32mJob 'raysubmit_cXd1nv9dSzXznJ76' submitted successfully[39m
+[32m-------------------------------------------------------[39m
+
+[36mNext steps[39m
+  Query the logs of the job:
+    [1mray job logs raysubmit_cXd1nv9dSzXznJ76[22m
+  Query the status of the job:
+    [1mray job status raysubmit_cXd1nv9dSzXznJ76[22m
+  Request the job to be stopped:
+    [1mray job stop raysubmit_cXd1nv9dSzXznJ76[22m
+
+Tailing logs until the job exits (disable with --no-wait):
+2026-05-19 15:38:09,845	INFO job_manager.py:587 -- Runtime env is setting up.
+Running entrypoint for job raysubmit_cXd1nv9dSzXznJ76: python3 train.py --actor-num-nodes 1 --actor-num-gpus-per-node 4 --multimodal-keys {\"image\":\"images\"} --swiglu --num-layers 36 --hidden-size 4096 --ffn-hidden-size 12288 --num-attention-heads 32 --group-query-attention --num-query-groups 8 --use-rotary-position-embeddings --disable-bias-linear --normalization RMSNorm --norm-epsilon 1e-6 --rotary-base 5000000 --vocab-size 151936 --kv-channels 128 --qk-layernorm --untie-embeddings-and-output-weights --hf-checkpoint /inspire/qb-ilm2/project/26summer-camp-21/public/model/Qwen3-VL-8B-Thinking --ref-load /inspire/qb-ilm2/project/26summer-camp-21/public/model/Qwen3-VL-8B-Thinking --load /inspire/qb-ilm2/project/26summer-camp-21/public/model/Qwen3-VL-8B-Thinking --save /inspire/qb-ilm2/project/26summer-camp-21/26210880/symreg_experiments/outputs/rl_gspo_eval20_mix_Qwen3-VL-8B-Thinking --save-interval 20 --no-save-optim --prompt-data /inspire/qb-ilm2/project/26summer-camp-21/26210880/0518_dataBuilder_liubw/in_domain/output/ind_v3/sft_rl/rl_train.jsonl --input-key messages --tool-key tools --apply-chat-template --rollout-shuffle --custom-rm-path symreg.reward.symreg_format_acc_rm --num-rollout 20 --rollout-batch-size 16 --n-samples-per-prompt 4 --global-batch-size 64 --rollout-max-response-len 8192 --rollout-temperature 0.8 --rollout-top-p 1.0 --balance-data --loss-mask-type qwen3 --eval-function-path symreg.eval_online.generate_rollout --custom-eval-rollout-log-function-path symreg.eval_online.log_eval_rollout_data --eval-interval 20 --eval-prompt-data symreg_dev /inspire/qb-ilm2/project/26summer-camp-21/26210880/0518_test_liubw/data/task/dev --n-samples-per-eval-prompt 1 --eval-temperature 0 --eval-top-p 1.0 --eval-top-k -1 --eval-max-response-len 16384 --skip-eval-before-train --advantage-estimator gspo --use-kl-loss --kl-loss-coef 0.01 --kl-loss-type low_var_kl --kl-coef 0.0 --entropy-coef 0.0 --eps-clip 0.2 --eps-clip-high 0.28 --optimizer adam --lr 1e-6 --lr-decay-style constant --weight-decay 0.1 --adam-beta1 0.9 --adam-beta2 0.98 --rollout-num-gpus-per-engine 4 --sglang-mem-fraction-static 0.55 --use-tensorboard --tb-project-name symreg-slime --tb-experiment-name gspo_eval20_mix_Qwen3-VL-8B-Thinking --train-backend megatron --tensor-model-parallel-size 4 --sequence-parallel --pipeline-model-parallel-size 1 --context-parallel-size 1 --expert-model-parallel-size 1 --expert-tensor-parallel-size 1 --recompute-granularity full --recompute-method uniform --recompute-num-layers 1 --use-dynamic-batch-size --max-tokens-per-gpu 4096 --attention-dropout 0.0 --hidden-dropout 0.0 --accumulate-allreduce-grads-in-fp32 --attention-softmax-in-fp32 --attention-backend flash --megatron-to-hf-mode bridge --colocate
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/dist-packages/numpy/core/__init__.py", line 24, in <module>
+    from . import multiarray
+  File "/usr/local/lib/python3.12/dist-packages/numpy/core/multiarray.py", line 10, in <module>
+    from . import overrides
+  File "/usr/local/lib/python3.12/dist-packages/numpy/core/overrides.py", line 8, in <module>
+    from numpy.core._multiarray_umath import (
+ImportError: libopenblas64_p-r0-0cf96a72.3.23.dev.so: cannot open shared object file: No such file or directory
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/dist-packages/numpy/__init__.py", line 130, in <module>
+    from numpy.__config__ import show as show_config
+  File "/usr/local/lib/python3.12/dist-packages/numpy/__config__.py", line 4, in <module>
+    from numpy.core._multiarray_umath import (
+  File "/usr/local/lib/python3.12/dist-packages/numpy/core/__init__.py", line 50, in <module>
+    raise ImportError(msg)
+ImportError: 
+
+IMPORTANT: PLEASE READ THIS FOR ADVICE ON HOW TO SOLVE THIS ISSUE!
+
+Importing the numpy C-extensions failed. This error can happen for
+many reasons, often due to issues with your setup or how NumPy was
+installed.
+
+We have compiled some common reasons and troubleshooting tips at:
+
+    https://numpy.org/devdocs/user/troubleshooting-importerror.html
+
+Please note and check the following:
+
+  * The Python version is: Python3.12 from "/usr/bin/python3"
+  * The NumPy version is: "1.26.4"
+
+and make sure that they are the versions you expect.
+Please carefully study the documentation linked above for further help.
+
+Original error was: libopenblas64_p-r0-0cf96a72.3.23.dev.so: cannot open shared object file: No such file or directory
+
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/inspire/qb-ilm2/project/26summer-camp-21/26210880/ours_public/slime/train.py", line 3, in <module>
+    from slime.ray.placement_group import create_placement_groups, create_rollout_manager, create_training_models
+  File "/inspire/qb-ilm2/project/26summer-camp-21/26210880/ours_public/slime/slime/ray/placement_group.py", line 8, in <module>
+    from .actor_group import RayTrainGroup
+  File "/inspire/qb-ilm2/project/26summer-camp-21/26210880/ours_public/slime/slime/ray/actor_group.py", line 7, in <module>
+    from slime.ray.utils import NOSET_VISIBLE_DEVICES_ENV_VARS_LIST
+  File "/inspire/qb-ilm2/project/26summer-camp-21/26210880/ours_public/slime/slime/ray/utils.py", line 5, in <module>
+    import torch
+  File "/usr/local/lib/python3.12/dist-packages/torch/__init__.py", line 1851, in <module>
+    from torch import storage as storage  # usort: skip
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/storage.py", line 27, in <module>
+    import numpy as np
+  File "/usr/local/lib/python3.12/dist-packages/numpy/__init__.py", line 135, in <module>
+    raise ImportError(msg) from e
+ImportError: Error importing numpy: you should not try to import numpy from
+        its source directory; please exit the numpy source tree, and relaunch
+        your python interpreter from there.
+
+[31m---------------------------------------[39m
+[31mJob 'raysubmit_cXd1nv9dSzXznJ76' failed[39m
+[31m---------------------------------------[39m
+
+Status message: Job entrypoint command failed with exit code 1, last available logs (truncated to 20,000 chars):
+  File "/usr/local/lib/python3.12/dist-packages/torch/__init__.py", line 1851, in <module>
+    from torch import storage as storage  # usort: skip
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/storage.py", line 27, in <module>
+    import numpy as np
+  File "/usr/local/lib/python3.12/dist-packages/numpy/__init__.py", line 135, in <module>
+    raise ImportError(msg) from e
+ImportError: Error importing numpy: you should not try to import numpy from
+        its source directory; please exit the numpy source tree, and relaunch
+        your python interpreter from there.
+

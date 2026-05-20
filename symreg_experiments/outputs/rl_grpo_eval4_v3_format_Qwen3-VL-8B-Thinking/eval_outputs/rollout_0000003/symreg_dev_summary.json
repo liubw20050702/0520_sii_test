@@ -1,0 +1,13 @@
+{
+  "eval/symreg_dev": 0.17,
+  "eval/symreg_dev/total": 300,
+  "eval/symreg_dev/null": 249,
+  "eval/symreg_dev/null_ratio": 0.83,
+  "eval/symreg_dev/mean_r2": 0.9999999374777898,
+  "eval/symreg_dev/median_r2": 1.0,
+  "eval/symreg_dev/truncated_ratio": 0.83,
+  "eval/symreg_dev/acc@0.99": 0.17,
+  "eval/symreg_dev/acc@0.95": 0.17,
+  "eval/symreg_dev/acc@0.9": 0.17,
+  "eval/symreg_dev/acc@0.8": 0.17
+}

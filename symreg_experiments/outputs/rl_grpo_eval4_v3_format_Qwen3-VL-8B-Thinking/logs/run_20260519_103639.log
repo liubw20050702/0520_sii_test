@@ -1,0 +1,95 @@
+SLIME_DIR=/inspire/qb-ilm2/project/26summer-camp-21/26210880/ours_public/slime
+SAVE_ROOT=/inspire/qb-ilm2/project/26summer-camp-21/26210880/symreg_experiments/outputs/rl_grpo_eval4_v3_format_Qwen3-VL-8B-Thinking
+NUM_ROLLOUT=4
+ENABLE_EVAL=1
+EVAL_INTERVAL=2
+EVAL_DATA_PATH=/inspire/qb-ilm2/project/26summer-camp-21/26210880/0518_test_liubw/data/task/dev
+EVAL_MAX_RESPONSE_LEN=16384
+SYMREG_EVAL_PROMPT_FILE=/inspire/qb-ilm2/project/26summer-camp-21/26210880/0518_test_liubw/models/Qwen3-VL-8B-Thinking/prompt.txt
+ENABLE_TENSORBOARD=1
+TENSORBOARD_DIR=/inspire/qb-ilm2/project/26summer-camp-21/26210880/symreg_experiments/outputs/rl_grpo_eval4_v3_format_Qwen3-VL-8B-Thinking/tensorboard
+INIT_LOAD=/inspire/qb-ilm2/project/26summer-camp-21/public/model/Qwen3-VL-8B-Thinking
+REF_LOAD=/inspire/qb-ilm2/project/26summer-camp-21/public/model/Qwen3-VL-8B-Thinking
+CRITIC_LOAD=/inspire/qb-ilm2/project/26summer-camp-21/public/model/Qwen3-VL-8B-Thinking
+Usage stats collection is disabled.
+
+[37mLocal node IP[39m: [1m252.2.85.136[22m
+
+[32m--------------------[39m
+[32mRay runtime started.[39m
+[32m--------------------[39m
+
+[36mNext steps[39m
+  To add another node to this Ray cluster, run
+  [1m  ray start --address='252.2.85.136:6379'[22m
+  
+  To connect to this Ray cluster:
+    [35mimport[39m[26m ray
+    ray[35m.[39m[26minit(_node_ip_address[35m=[39m[26m[33m'252.2.85.136'[39m[26m)
+  
+  To submit a Ray job using the Ray Jobs CLI:
+  [1m  RAY_API_SERVER_ADDRESS='http://252.2.85.136:8265' ray job submit --working-dir . -- python my_script.py[22m
+  
+  See https://docs.ray.io/en/latest/cluster/running-applications/job-submission/index.html 
+  for more information on submitting Ray jobs to the Ray cluster.
+  
+  To terminate the Ray runtime, run
+  [1m  ray stop[22m
+  
+  To view the status of the cluster, use
+    [1mray status[22m[26m
+  
+  To monitor and debug Ray, view the dashboard at 
+    [1m252.2.85.136:8265[22m[26m
+  
+  [4mIf connection to the dashboard fails, check your firewall settings and network configuration.[24m
+[37mJob submission server address[39m: [1mhttp://127.0.0.1:8265[22m
+
+[32m-------------------------------------------------------[39m
+[32mJob 'raysubmit_2h3jZVYsZdnjBsJE' submitted successfully[39m
+[32m-------------------------------------------------------[39m
+
+[36mNext steps[39m
+  Query the logs of the job:
+    [1mray job logs raysubmit_2h3jZVYsZdnjBsJE[22m
+  Query the status of the job:
+    [1mray job status raysubmit_2h3jZVYsZdnjBsJE[22m
+  Request the job to be stopped:
+    [1mray job stop raysubmit_2h3jZVYsZdnjBsJE[22m
+
+Tailing logs until the job exits (disable with --no-wait):
+2026-05-19 10:36:51,848	INFO job_manager.py:587 -- Runtime env is setting up.
+Running entrypoint for job raysubmit_2h3jZVYsZdnjBsJE: python3 train.py --actor-num-nodes 1 --actor-num-gpus-per-node 4 --multimodal-keys {\"image\":\"images\"} --swiglu --num-layers 36 --hidden-size 4096 --ffn-hidden-size 12288 --num-attention-heads 32 --group-query-attention --num-query-groups 8 --use-rotary-position-embeddings --disable-bias-linear --normalization RMSNorm --norm-epsilon 1e-6 --rotary-base 5000000 --vocab-size 151936 --kv-channels 128 --qk-layernorm --untie-embeddings-and-output-weights --hf-checkpoint /inspire/qb-ilm2/project/26summer-camp-21/public/model/Qwen3-VL-8B-Thinking --ref-load /inspire/qb-ilm2/project/26summer-camp-21/public/model/Qwen3-VL-8B-Thinking --load /inspire/qb-ilm2/project/26summer-camp-21/public/model/Qwen3-VL-8B-Thinking --save /inspire/qb-ilm2/project/26summer-camp-21/26210880/symreg_experiments/outputs/rl_grpo_eval4_v3_format_Qwen3-VL-8B-Thinking --save-interval 2 --no-save-optim --prompt-data /inspire/qb-ilm2/project/26summer-camp-21/26210880/0518_dataBuilder_liubw/in_domain/output/ind_v3/sft_rl/rl_train.jsonl --input-key messages --tool-key tools --apply-chat-template --rollout-shuffle --custom-rm-path symreg.reward.symreg_format_rm --num-rollout 4 --rollout-batch-size 16 --n-samples-per-prompt 4 --global-batch-size 64 --rollout-max-response-len 8192 --rollout-temperature 0.8 --rollout-top-p 1.0 --balance-data --loss-mask-type qwen3 --eval-function-path symreg.eval_online.generate_rollout --custom-eval-rollout-log-function-path symreg.eval_online.log_eval_rollout_data --eval-interval 2 --eval-prompt-data symreg_dev /inspire/qb-ilm2/project/26summer-camp-21/26210880/0518_test_liubw/data/task/dev --n-samples-per-eval-prompt 1 --eval-temperature 0 --eval-top-p 1.0 --eval-top-k -1 --eval-max-response-len 16384 --skip-eval-before-train --advantage-estimator grpo --use-kl-loss --kl-loss-coef 0.01 --kl-loss-type low_var_kl --kl-coef 0.01 --entropy-coef 0.0 --eps-clip 0.2 --eps-clip-high 0.28 --optimizer adam --lr 1e-6 --lr-decay-style constant --weight-decay 0.1 --adam-beta1 0.9 --adam-beta2 0.98 --rollout-num-gpus-per-engine 4 --sglang-mem-fraction-static 0.55 --use-tensorboard --tb-project-name symreg-slime --tb-experiment-name grpo_eval4_v3_format_Qwen3-VL-8B-Thinking --train-backend megatron --tensor-model-parallel-size 4 --sequence-parallel --pipeline-model-parallel-size 1 --context-parallel-size 1 --expert-model-parallel-size 1 --expert-tensor-parallel-size 1 --recompute-granularity full --recompute-method uniform --recompute-num-layers 1 --use-dynamic-batch-size --max-tokens-per-gpu 4096 --attention-dropout 0.0 --hidden-dropout 0.0 --accumulate-allreduce-grads-in-fp32 --attention-softmax-in-fp32 --attention-backend flash --megatron-to-hf-mode bridge --colocate
+[2026-05-19 10:37:05] param_and_grad_buffer.py:68 - Detected Megatron Core, using Megatron-FSDP with Megatron.
+[2026-05-19 10:37:05] megatron_fsdp.py:47 - Detected Megatron Core, using Megatron-FSDP with Megatron.
+LANG_RL Log directory: None
+ > padded vocab (size: 151936) with 128 dummy tokens (new size: 152064)
+[2026-05-19 10:37:09] arguments.py:98 - --tokenizer-model not set, use --hf-checkpoint as tokenizer model.
+[2026-05-19 10:37:09] arguments.py:1512 - ref_load /inspire/qb-ilm2/project/26summer-camp-21/public/model/Qwen3-VL-8B-Thinking does not have latest_checkpointed_iteration.txt, please make sure it is a valid megatron checkpoint directory.
+Traceback (most recent call last):
+  File "/inspire/qb-ilm2/project/26summer-camp-21/26210880/ours_public/slime/train.py", line 109, in <module>
+    args = parse_args()
+           ^^^^^^^^^^^^
+  File "/inspire/qb-ilm2/project/26summer-camp-21/26210880/ours_public/slime/slime/utils/arguments.py", line 1443, in parse_args
+    slime_validate_args(args)
+  File "/inspire/qb-ilm2/project/26summer-camp-21/26210880/ours_public/slime/slime/utils/arguments.py", line 1582, in slime_validate_args
+    assert not (args.kl_coef != 0 and args.kl_loss_coef != 0), "Only one of kl_coef and kl_loss_coef can be set"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Only one of kl_coef and kl_loss_coef can be set
+
+[31m---------------------------------------[39m
+[31mJob 'raysubmit_2h3jZVYsZdnjBsJE' failed[39m
+[31m---------------------------------------[39m
+
+Status message: Job entrypoint command failed with exit code 1, last available logs (truncated to 20,000 chars):
+Traceback (most recent call last):
+  File "/inspire/qb-ilm2/project/26summer-camp-21/26210880/ours_public/slime/train.py", line 109, in <module>
+    args = parse_args()
+           ^^^^^^^^^^^^
+  File "/inspire/qb-ilm2/project/26summer-camp-21/26210880/ours_public/slime/slime/utils/arguments.py", line 1443, in parse_args
+    slime_validate_args(args)
+  File "/inspire/qb-ilm2/project/26summer-camp-21/26210880/ours_public/slime/slime/utils/arguments.py", line 1582, in slime_validate_args
+    assert not (args.kl_coef != 0 and args.kl_loss_coef != 0), "Only one of kl_coef and kl_loss_coef can be set"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Only one of kl_coef and kl_loss_coef can be set
+

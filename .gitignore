@@ -95,15 +95,9 @@ sii_data/ood_dev/
 *.ico
 
 # ============================================================
-# 实验输出 / 日志 / 监控
+# 实验输出：权重 / checkpoint 拦掉，tensorboard / logs 放行
 # ============================================================
-symreg_experiments/outputs/
 0519_verl/verl/outputs/
-wandb/
-tensorboard/
-tb_logs/
-logs/
-runs/
 **/checkpoints/
 **/iter_*/
 **/hf_iters/
@@ -118,7 +112,6 @@ core.[0-9]*
 *.core
 tmp/
 tmp_*/
-*.log
 
 # ============================================================
 # 嵌套的第三方 / 历史代码（自带 .git，不该作为子模块带进来；

@@ -1,0 +1,13 @@
+{
+  "eval/symreg_dev": 0.21333333333333335,
+  "eval/symreg_dev/total": 300,
+  "eval/symreg_dev/null": 234,
+  "eval/symreg_dev/null_ratio": 0.78,
+  "eval/symreg_dev/mean_r2": -6.420907937884439,
+  "eval/symreg_dev/median_r2": 1.0,
+  "eval/symreg_dev/truncated_ratio": 0.78,
+  "eval/symreg_dev/acc@0.99": 0.21333333333333335,
+  "eval/symreg_dev/acc@0.95": 0.21333333333333335,
+  "eval/symreg_dev/acc@0.9": 0.21333333333333335,
+  "eval/symreg_dev/acc@0.8": 0.21333333333333335
+}
