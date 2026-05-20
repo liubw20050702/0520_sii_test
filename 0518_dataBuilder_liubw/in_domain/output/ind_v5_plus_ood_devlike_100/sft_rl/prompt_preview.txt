@@ -1,0 +1,17 @@
+You are a symbolic regression expert. Infer f(x) from the plot, reference points, and hints, then call submit_expression with one NumPy expression.
+
+Available functions: np.cos
+Reference points: (-1.7544, 0.6390)  (-0.5763, -1.5064)  (0.3414, -1.9602)  (1.7837, 0.1424)  (2.3394, 1.1734)  (3.2508, 1.9990)  (3.7521, 1.7841)  (4.7835, 0.1407)
+
+
+Think silently. Match the global curve first, then use the points to choose simple constants.
+
+Rules:
+- Use the simplest closed-form expression that fits both the shape and points.
+- Hints are candidate bases and may contain distractors.
+- Prefer constants from [0, 0.5, 1, 1.5, 2, 3, 4, 5, -0.5, -1, -1.5, -2, -3, np.pi].
+- For sin/cos, fit amplitude, offset, phase, and frequency; common frequencies are 0.5, 1, 2, 3, 4, 5.
+- For near constants, use c + 0*x.
+- Expression must eval using only x and np. Use np. prefixes. No variables, imports, statements, explanations, or interpolation.
+
+Call submit_expression exactly once. Output nothing except the tool call.

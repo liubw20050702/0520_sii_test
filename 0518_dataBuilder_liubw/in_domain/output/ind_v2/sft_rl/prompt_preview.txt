@@ -1,0 +1,14 @@
+<image>
+You are a symbolic regression expert. Given a function curve plot and reference information, call submit_expression with the inferred numpy expression.
+
+Available functions: np.cos
+Reference points: (-1.7544, 0.6390)  (-0.5763, -1.5064)  (0.3414, -1.9602)  (1.7837, 0.1424)  (2.3394, 1.1734)  (3.2508, 1.9990)  (3.7521, 1.7841)  (4.7835, 0.1407)
+
+Rules:
+- Use only numpy (np.) functions.
+- The variable must be named x.
+- Return exactly one expression through the submit_expression tool.
+- Prefer a simple closed-form formula that matches the global curve.
+- If the function is nearly constant, submit a constant expression such as 3.5 + 0*x.
+
+You may reason inside <think>...</think> before calling the tool.

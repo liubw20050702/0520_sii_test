@@ -1,0 +1,16 @@
+{
+  "base_dataset": "/inspire/qb-ilm2/project/26summer-camp-21/26210880/0518_dataBuilder_liubw/in_domain/output/ind_v5",
+  "added_dataset": "/inspire/qb-ilm2/project/26summer-camp-21/26210880/out_of_domain/ood_devlike_100",
+  "output_dataset": "/inspire/qb-ilm2/project/26summer-camp-21/26210880/0518_dataBuilder_liubw/in_domain/output/ind_v5_plus_ood_devlike_100",
+  "counts": {
+    "ind_v5": 5000,
+    "ood_devlike_100": 100,
+    "total": 5100
+  },
+  "files": {
+    "samples": "/inspire/qb-ilm2/project/26summer-camp-21/26210880/0518_dataBuilder_liubw/in_domain/output/ind_v5_plus_ood_devlike_100/samples.jsonl",
+    "images": "/inspire/qb-ilm2/project/26summer-camp-21/26210880/0518_dataBuilder_liubw/in_domain/output/ind_v5_plus_ood_devlike_100/images",
+    "sft_train": "/inspire/qb-ilm2/project/26summer-camp-21/26210880/0518_dataBuilder_liubw/in_domain/output/ind_v5_plus_ood_devlike_100/sft_rl/sft_train.jsonl",
+    "rl_train": "/inspire/qb-ilm2/project/26summer-camp-21/26210880/0518_dataBuilder_liubw/in_domain/output/ind_v5_plus_ood_devlike_100/sft_rl/rl_train.jsonl"
+  }
+}

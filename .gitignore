@@ -72,7 +72,6 @@ Thumbs.db
 data_indomain_cot/*.jsonl
 out_data/
 out_of_domain/output/
-0518_dataBuilder_liubw/in_domain/output/
 0518_dataBuilder_liubw/out_domain/output/
 sii_data/data_code_dy/*/output/
 sii_data/ood_dev/
@@ -81,9 +80,12 @@ sii_data/ood_dev/
 **/eval_results*.jsonl
 **/symreg_dev_results.jsonl
 **/samples.jsonl
+# 例外：以下两处的 samples.jsonl 是要备份的数据集真值
+!0518_test_liubw/data/task/dev/samples.jsonl
+!0518_dataBuilder_liubw/in_domain/output/*/samples.jsonl
 
 # ============================================================
-# 图片资源（数据集图片，全部排除；项目里没有文档图片）
+# 图片资源（数据集图片，默认全部排除；下面用 ! 给两处数据集开例外）
 # ============================================================
 *.png
 *.jpg
@@ -93,6 +95,9 @@ sii_data/ood_dev/
 *.webp
 *.tiff
 *.ico
+# 例外：要备份的数据集图片
+!0518_test_liubw/data/task/dev/images/**
+!0518_dataBuilder_liubw/in_domain/output/*/images/**
 
 # ============================================================
 # 实验输出：权重 / checkpoint 拦掉，tensorboard / logs 放行
